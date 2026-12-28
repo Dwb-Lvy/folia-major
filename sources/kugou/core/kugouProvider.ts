@@ -73,8 +73,8 @@ export const kugouPlaybackUrl = (url: string, runtime: 'electron' | 'web'): stri
     try {
         const parsed = new URL(url);
         return parsed.protocol === 'http:' && parsed.hostname.startsWith('fs.') && parsed.hostname.endsWith('.kugou.com')
-            ? url.replace(/^http:/i, 'https:')
-            : url;
+            ? (typeof location !== 'undefined' && location.protocol === 'https:' ? `${location.origin}/api/audio-proxy?url=${encodeURIComponent(url.replace(/^http:/i, 'https:'))}` : url.replace(/^http:/i, 'https:'))
+            : (typeof location !== 'undefined' && location.protocol === 'https:' && !url.includes('/api/audio-proxy?') ? `${location.origin}/api/audio-proxy?url=${encodeURIComponent(url.replace(/^http:/i, 'https:'))}` : url);
     } catch {
         return url;
     }
