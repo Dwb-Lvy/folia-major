@@ -3,7 +3,7 @@ import { handleGenerateTheme } from "./generate-theme.ts";
 import { handleGenerateOpenAITheme } from "./generate-theme_openai.ts";
 import { handleLyricProxy, type LyricProxyEnv } from "./lyric-proxy.ts";
 import { handleSegmentLyrics } from "./segment-lyrics.ts";
-import { QQ_API_PREFIX, type QqServerlessEnv, handleQq } from "./qq.ts";
+import { QQ_API_PREFIX, type QqServerlessEnv, handleQq } from "./qq.ts"; import { handleKugouFallback } from "./kugou-fallback.ts";
 
 /**
  * QQ 扫码登录通道的 Durable Object。
@@ -37,7 +37,7 @@ export default {
       return handleGenerateOpenAITheme(request, env);
     }
 
-    if (url.pathname === "/api/lyric-proxy") {
+    if (url.pathname === "/api/kugou-fallback") { return handleKugouFallback(request); } if (url.pathname === "/api/lyric-proxy") {
       return handleLyricProxy(request, env);
     }
 
