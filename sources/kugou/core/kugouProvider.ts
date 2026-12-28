@@ -1343,7 +1343,7 @@ export const createKugouSource = (env: KugouSourceTexts, transport: KugouTranspo
 
                     // The privileged endpoint (/song/url/new) first, for an account that may have a VIP credential:
                     // it gives full tracks /song/url answers with a preview or no URL for.
-                    if (!isCloud && transport.hasVipSession()) {
+                    if (!isCloud && transport.runtime === 'web') { try { const legacy = await transport.legacyPlayInfo(hash); const legacyUrl = audioUrlOf(valueOf(legacy, 'url')) ?? audioUrlOf(valueOf(legacy, 'backup_url')); if (legacyUrl) return resolved({ url: legacyUrl, quality: 'standard', isTrial: false }, 'legacy-first'); } catch { } } if (!isCloud && transport.hasVipSession()) {
                         try {
                             const response = await requestKugou('song_url_new', {
                                 hash: hash.toLowerCase(), album_id: albumId, album_audio_id: albumAudioId,
