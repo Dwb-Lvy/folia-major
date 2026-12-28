@@ -500,7 +500,7 @@ export const createWebKugouTransport = (env: KugouTransportEnv, web: KugouWebEnv
             if (!base) throw env.error('unavailable', KUGOU_API_BASE_MISSING);
             let body = await execute(operation, params);
             if (operation !== 'register_dev' && isDeviceVerificationRequired(body)) {
-                clearWebDeviceIdentity();
+                if (!store.get('token')) clearWebDeviceIdentity();
                 await execute('register_dev', {});
                 body = await execute(operation, params);
             }
@@ -520,7 +520,7 @@ export const createWebKugouTransport = (env: KugouTransportEnv, web: KugouWebEnv
             ));
         },
         // The web session has a VIP credential only where the configured service's answers brought one.
-        hasVipSession: () => /(?:^|;)\s*vip_token=[^;\s]+/i.test(getWebSessionCookie()),
+        hasVipSession: () => /(?:^|;)\s*(vip_token|token)=[^;\s]+/i.test(getWebSessionCookie()),
         userId: () => store.get('userid') ?? '',
         sessionToken: () => store.get('token') ?? undefined,
         forgetAccount: forgetWebSession,
