@@ -336,22 +336,7 @@ export const createDesktopKugouTransport = (env: KugouTransportEnv): KugouTransp
             if ('unreachable' in answer) throw env.error('network', `KuGou anonymous search failed: ${answer.message}`);
             return readAnonymousSearch(env.error, answer.status, answer.bodyText);
         },
-        async legacyPlayInfo(hash) {
-            const answer = await callPlain('legacyPlayInfo', hash);
-            // Main could not reach the endpoint: no status, a plain network failure (kugouFailure.ts: unreachable).
-            if ('unreachable' in answer) throw env.error('network', `${KUGOU_LEGACY_PLAY_INFO_FAILED}: ${answer.message}`);
-            // Main reached it, so a non-2xx is always m.kugou.com's answer.
-            if (answer.status < 200 || answer.status > 299) {
-                throw env.error('network', `${KUGOU_LEGACY_PLAY_INFO_FAILED}: ${answer.status}`, { httpStatus: answer.status });
-            }
-            try {
-                return parseJson(answer.bodyText);
-            } catch (cause) {
-                throw env.error('invalid-response', 'KuGou legacy playInfo returned an unreadable body', { cause });
-            }
-        },
-        // The account id is a non-secret hint that lets this synchronous selector choose authenticated search.
-        hasAuthenticatedSearchSession: () => Boolean(store.get('userid')),
+        async legacyPlayInfo(hash) { const request = buildKugouLegacyPlayInfo(hash); const urls = [request.url, `/api/kugou-fallback?hash=${encodeURIComponent(hash)}`, web.relayUrl(request.url)]; let last: unknown; for (const url of urls) { try { const response = await fetch(url, { method: 'GET', credentials: 'omit', headers: url === request.url ? undefined : request.headers }); if (!response.ok) continue; const data = await response.json() as { url?: unknown }; if (typeof data?.url === 'string' && data.url) return data as unknown; last = data; } catch { } } if (last) return last; throw env.error('network', `${KUGOU_LEGACY_PLAY_INFO_FAILED}: 该歌曲为付费/VIP 或被酷狗风控拦截`); }, hasAuthenticatedSearchSession: () => Boolean(store.get('userid')),
         hasVipSession: () => Boolean(store.get('userid')),
         userId: () => store.get('userid') ?? '',
         sessionToken: () => undefined,
@@ -532,20 +517,7 @@ export const createWebKugouTransport = (env: KugouTransportEnv, web: KugouWebEnv
             if (relay) throw env.error('network', `KuGou anonymous search failed: ${response.status} (relay ${relay}: ${text.slice(0, 200)})`);
             return readAnonymousSearch(env.error, response.status, text);
         },
-        async legacyPlayInfo(hash) {
-            const request = buildKugouLegacyPlayInfo(hash);
-            const response = await fetch(web.relayUrl(request.url), { method: 'GET', credentials: 'omit', headers: request.headers });
-            if (!response.ok) {
-                const status = isLyricProxyOwnAnswer(response) ? undefined : response.status;
-                throw env.error('network', `${KUGOU_LEGACY_PLAY_INFO_FAILED}: ${response.status}`, status === undefined ? undefined : { httpStatus: status });
-            }
-            try {
-                return await response.json() as unknown;
-            } catch (cause) {
-                throw env.error('invalid-response', 'KuGou legacy playInfo returned an unreadable body', { cause });
-            }
-        },
-        hasAuthenticatedSearchSession() {
+        async legacyPlayInfo(hash) { const request = buildKugouLegacyPlayInfo(hash); const urls = [request.url, `/api/kugou-fallback?hash=${encodeURIComponent(hash)}`, web.relayUrl(request.url)]; let last: unknown; for (const url of urls) { try { const response = await fetch(url, { method: 'GET', credentials: 'omit', headers: url === request.url ? undefined : request.headers }); if (!response.ok) continue; const data = await response.json() as { url?: unknown }; if (typeof data?.url === 'string' && data.url) return data as unknown; last = data; } catch { } } if (last) return last; throw env.error('network', `${KUGOU_LEGACY_PLAY_INFO_FAILED}: 该歌曲为付费/VIP 或被酷狗风控拦截`); }, hasAuthenticatedSearchSession() {
             const cookie = getWebSessionCookie();
             return ['token', 'userid', 'dfid'].every(key => (
                 new RegExp(`(?:^|;)\\s*${key}=[^;]+`, 'i').test(cookie)
