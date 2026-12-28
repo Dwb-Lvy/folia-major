@@ -336,9 +336,7 @@ export const createDesktopKugouTransport = (env: KugouTransportEnv): KugouTransp
             if ('unreachable' in answer) throw env.error('network', `KuGou anonymous search failed: ${answer.message}`);
             return readAnonymousSearch(env.error, answer.status, answer.bodyText);
         },
-        async legacyPlayInfo(hash) { const request = buildKugouLegacyPlayInfo(hash); const urls = [request.url, `/api/kugou-fallback?hash=${encodeURIComponent(hash)}`, web.relayUrl(request.url)]; let last: unknown; for (const url of urls) { try { const response = await fetch(url, { method: 'GET', credentials: 'omit', headers: url === request.url ? undefined : request.headers }); if (!response.ok) continue; const data = await response.json() as { url?: unknown }; if (typeof data?.url === 'string' && data.url) return data as unknown; last = data; } catch { } } if (last) return last; throw env.error('network', `${KUGOU_LEGACY_PLAY_INFO_FAILED}: 该歌曲为付费/VIP 或被酷狗风控拦截`); }, hasAuthenticatedSearchSession: () => Boolean(store.get('userid')),
-        hasVipSession: () => Boolean(store.get('userid')),
-        userId: () => store.get('userid') ?? '',
+        async legacyPlayInfo(hash) { const answer = await callPlain('legacyPlayInfo', hash); if ('unreachable' in answer) throw env.error('network', `${KUGOU_LEGACY_PLAY_INFO_FAILED}: ${answer.message}`); if (answer.status >= 400) throw env.error('network', `${KUGOU_LEGACY_PLAY_INFO_FAILED}: ${answer.status}`, { httpStatus: answer.status }); try { return JSON.parse(answer.bodyText) as unknown; } catch (cause) { throw env.error('invalid-response', 'KuGou legacy playInfo returned an unreadable body', { cause }); } }, hasAuthenticatedSearchSession: () => Boolean(store.get('userid')), hasVipSession: () => Boolean(store.get('userid')), userId: () => store.get('userid') ?? '',
         sessionToken: () => undefined,
         forgetAccount() {
             dropRendererCredentials();
@@ -518,8 +516,7 @@ export const createWebKugouTransport = (env: KugouTransportEnv, web: KugouWebEnv
             return readAnonymousSearch(env.error, response.status, text);
         },
         async legacyPlayInfo(hash) { const request = buildKugouLegacyPlayInfo(hash); const urls = [request.url, `/api/kugou-fallback?hash=${encodeURIComponent(hash)}`, web.relayUrl(request.url)]; let last: unknown; for (const url of urls) { try { const response = await fetch(url, { method: 'GET', credentials: 'omit', headers: url === request.url ? undefined : request.headers }); if (!response.ok) continue; const data = await response.json() as { url?: unknown }; if (typeof data?.url === 'string' && data.url) return data as unknown; last = data; } catch { } } if (last) return last; throw env.error('network', `${KUGOU_LEGACY_PLAY_INFO_FAILED}: 该歌曲为付费/VIP 或被酷狗风控拦截`); }, hasAuthenticatedSearchSession() {
-            const cookie = getWebSessionCookie();
-            return ['token', 'userid', 'dfid'].every(key => (
+            hasAuthenticatedSearchSession() { const cookie = getWebSessionCookie(); return ['token', 'userid', 'dfid'].every(key => (
                 new RegExp(`(?:^|;)\\s*${key}=[^;]+`, 'i').test(cookie)
             ));
         },
