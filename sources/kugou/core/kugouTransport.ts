@@ -51,7 +51,7 @@ const ENDPOINTS: Record<KugouOperation, string> = {
     audio: '/audio',
     krm_audio: '/krm/audio',
     song_url: '/song/url',
-    song_url_new: '/song/url/new',
+    song_url_new: '/vip/song/url',
     song_climax: '/song/climax',
     search_lyric: '/search/lyric',
     lyric: '/lyric',
