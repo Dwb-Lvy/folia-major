@@ -337,7 +337,7 @@ export const createDesktopKugouTransport = (env: KugouTransportEnv): KugouTransp
             return readAnonymousSearch(env.error, answer.status, answer.bodyText);
         },
         async legacyPlayInfo(hash) { const answer = await callPlain('legacyPlayInfo', hash); if ('unreachable' in answer) throw env.error('network', `${KUGOU_LEGACY_PLAY_INFO_FAILED}: ${answer.message}`); if (answer.status >= 400) throw env.error('network', `${KUGOU_LEGACY_PLAY_INFO_FAILED}: ${answer.status}`, { httpStatus: answer.status }); try { return JSON.parse(answer.bodyText) as unknown; } catch (cause) { throw env.error('invalid-response', 'KuGou legacy playInfo returned an unreadable body', { cause }); } }, hasAuthenticatedSearchSession: () => Boolean(store.get('userid')), hasVipSession: () => Boolean(store.get('userid')), userId: () => store.get('userid') ?? '',
-        hasAuthenticatedSearchSession: () => Boolean(store.get('userid')), hasVipSession: () => Boolean(store.get('userid')), userId: () => store.get('userid') ?? '', sessionToken: () => undefined,
+        sessionToken: () => undefined,
         forgetAccount() {
             dropRendererCredentials();
             forgetSignedInAccountId();
